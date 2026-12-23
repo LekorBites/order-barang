@@ -251,7 +251,7 @@ async function boot(){
 /* ---- list ---- */
 const isOpen=o=>o.status==='new'||o.status==='ordered', isLate=o=>isOpen(o)&&((o.need&&o.need<day())||(o.status==='ordered'&&o.eta&&o.eta<day()));
 const VIEW={open:isOpen,new:o=>o.status==='new',ordered:o=>o.status==='ordered',late:isLate,month:o=>o.status==='received'&&String(o.receivedAt).slice(0,7)===day().slice(0,7),received:o=>o.status==='received',cancelled:o=>o.status==='cancelled',all:()=>true};
-function total(o){const m=/^([\d.]+)\s*(kg|g|l|ml|pcs)$/i.exec(String(o.size||'').trim());if(!m||!(+o.qty>0))return'';let v=m[1]*o.qty,u=m[2];if(/^g$/i.test(u)&&v>=1000){v/=1000;u='kg'}if(/^ml$/i.test(u)&&v>=1000){v/=1000;u='L'}return num(v)+' '+u}
+function total(o){if(o.category==='Packaging')return'';/* size there is capacity, not weight */const m=/^([\d.]+)\s*(kg|g|l|ml|pcs)$/i.exec(String(o.size||'').trim());if(!m||!(+o.qty>0))return'';let v=m[1]*o.qty,u=m[2];if(/^g$/i.test(u)&&v>=1000){v/=1000;u='kg'}if(/^ml$/i.test(u)&&v>=1000){v/=1000;u='L'}return num(v)+' '+u}
 function shown(){
   const q=$('search').value.trim().toLowerCase().split(/\s+/).filter(Boolean);
   return orders.filter(o=>VIEW[$('view').value](o)&&q.every(w=>[o.ref,o.item,o.type,o.size,o.supplier,o.category,o.by,o.note,o.via,o.place,o.tracking].join(' ').toLowerCase().includes(w)))
@@ -330,7 +330,7 @@ const cur=()=>items.find(i=>same(i.name,$('f-item').value));
 function chips(){
   const it=cur();
   for(const k of['type','size'])$('c-'+k).innerHTML=(it?.[k+'s']||[]).map(v=>`<button type="button" data-k="${k}" aria-pressed="${same(v,$('f-'+k).value)}">${esc(v)}</button>`).join('');
-  const o={size:$('f-size').value,qty:+$('f-qty').value},t=total(o),p=$('f-price').value*o.qty,a=[];
+  const o={category:$('f-category').value,size:$('f-size').value,qty:+$('f-qty').value},t=total(o),p=$('f-price').value*o.qty,a=[];
   if(t)a.push(`${num(o.qty)} × ${o.size.trim()} = ${t}`);if(p>0)a.push('Value '+rm(p));
   $('calc').textContent=a.join('.  ');$('calc').hidden=!a.length;
 }
