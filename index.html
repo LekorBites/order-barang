@@ -1,0 +1,429 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Item order system</title>
+<meta name="robots" content="noindex,nofollow">
+<meta name="referrer" content="no-referrer">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#11171f);--ink:light-dark(#18222e,#e8edf3);--soft:light-dark(#566270,#a5b1bf);--line:light-dark(#d5dbe2,#303b48);--navy:light-dark(#1f3a5f,#1b3354);--field:light-dark(#fff,#1a222c);--hover:light-dark(#f3f6f9,#1a222c);--link:light-dark(#1f3a5f,#a9c8f0);--red:light-dark(#b3261e,#ff9d95);--green:light-dark(#1e7b34,#7fd394);--amber:light-dark(#945800,#f3bd68)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Hanken Grotesk",system-ui,sans-serif;overflow-x:clip}
+.band{padding-inline:max(16px,calc((100vw - 1240px)/2))}
+header{background:var(--navy);color:#fff;padding-block:24px 0}
+.top{display:flex;flex-wrap:wrap;gap:12px 20px;align-items:center}
+.top div{flex:1 1 240px}
+h1{font-size:clamp(28px,4.5vw,40px);line-height:1.05;margin:0;font-weight:700}
+.top p{margin:6px 0 0;color:#cfdbe9;font-size:15px}
+button,input,select,textarea{font:inherit;color:inherit}
+button{min-height:44px;padding:8px 16px;border:1px solid var(--line);border-radius:6px;background:var(--field);cursor:pointer;font-weight:600}
+button:hover{background:var(--hover)}
+:focus-visible{outline:3px solid #f0a92e;outline-offset:2px}
+.main{background:var(--navy);color:#fff;border-color:var(--navy)}
+.main:hover{background:#2b4f80}
+header .add{background:#fff;color:#1f3a5f;border:0;font-size:17px;padding-inline:22px}
+header .plain{background:none;color:#fff;border-color:#7f97b5}
+header .plain:hover{background:#2b4f80}
+#kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));margin-top:24px;border-top:1px solid #4c6788}
+#kpis button{background:none;color:#fff;border:0;border-radius:0;text-align:left;padding:16px;font-weight:500;border-bottom:5px solid transparent;border-left:1px solid #4c6788}
+#kpis button:first-child{border-left:0}
+#kpis button:hover{background:#2b4f80}
+#kpis [aria-pressed=true]{border-bottom-color:#fff;background:#2b4f80}
+#kpis b{display:block;font-size:clamp(34px,6vw,52px);line-height:1;font-weight:700;font-variant-numeric:tabular-nums}
+#kpis .hot b{color:#ffb4ad}
+.tools{display:flex;flex-wrap:wrap;gap:10px;padding-block:18px 8px;align-items:center}
+.tools input{flex:2 1 220px}.tools select{flex:1 1 150px}
+input,select,textarea{width:100%;min-height:44px;padding:8px 12px;border:1px solid var(--line);border-radius:6px;background:var(--field)}
+.sum{display:flex;flex-wrap:wrap;gap:4px 20px;align-items:center;color:var(--soft);font-size:15px;padding-bottom:12px}
+.sum span:first-child{flex:1 1 260px}
+.sum button{border:0;background:none;color:var(--link);padding:8px 4px;text-decoration:underline;text-underline-offset:3px}
+#msg{background:light-dark(#fdf0d8,#3c2f16);padding-block:12px;font-weight:500}
+section{margin-bottom:26px}
+h2{background:var(--navy);color:#fff;font-size:17px;margin:0;padding:8px 14px;display:flex;justify-content:space-between;font-weight:600}
+table{width:100%;border-collapse:collapse}
+th{text-align:left;font-size:14px;color:var(--soft);font-weight:600;padding:8px 12px}
+td{padding:10px 12px;border-top:1px solid var(--line);vertical-align:top}
+tr:last-child td{border-bottom:1px solid var(--line)}
+td small{display:block;color:var(--soft);font-size:14px;overflow-wrap:anywhere}
+td b{font-weight:650}
+.q{font-variant-numeric:tabular-nums}
+.st{font-weight:700;font-size:14px}
+.st.new,.late{color:var(--red)}.st.ordered{color:var(--amber)}.st.received{color:var(--green)}.st.cancelled{color:var(--soft)}
+td small.buy{color:var(--ink)}
+td small.late{color:var(--red);font-weight:600}
+.act{display:flex;gap:8px;justify-content:flex-end}
+.act button{padding:6px 12px;font-size:15px;white-space:nowrap}
+.ro .w{display:none!important}
+.empty{padding:56px 0 80px;text-align:center;color:var(--soft)}
+.empty h3{color:var(--ink);font-size:24px;margin:0 0 6px}
+.empty p{margin:0 auto 18px;max-width:46ch}
+dialog{border:0;border-radius:10px;padding:0;width:min(680px,calc(100vw - 20px));max-height:calc(100dvh - 20px);background:var(--bg);color:var(--ink)}
+dialog::backdrop{background:#0b1522b0}
+dialog h2{padding:14px 20px;font-size:20px;position:sticky;top:0;z-index:1}
+dialog form,.pad{padding:18px 20px 20px}
+.grid{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:14px}
+.grid>*{grid-column:span 3}.grid .full{grid-column:1/-1}.grid .third{grid-column:span 2}
+label{font-weight:600;font-size:15px;display:block}
+label input,label select,label textarea{font-weight:400;font-size:16px;margin-top:4px}
+label i{font-weight:400;font-style:normal;color:var(--soft)}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
+.chips button{padding:4px 14px;font-weight:500}
+.chips [aria-pressed=true]{background:var(--navy);color:#fff}
+.calc{font-weight:600;margin:0}
+.foot{display:flex;flex-wrap:wrap;gap:10px;margin-top:20px}
+.foot .gap{flex:1}
+.danger{color:var(--red)}
+.err{color:var(--red);font-weight:600;margin:12px 0 0}.err:empty{display:none}
+#cat div.row{display:flex;gap:12px;align-items:center;border-bottom:1px solid var(--line);padding:8px 0}
+#cat .row p{flex:1;margin:0}#cat small{color:var(--soft);display:block;font-size:14px}
+#toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:#18222e;color:#fff;border:1px solid #566270;border-radius:8px;padding:6px 8px 6px 18px;display:flex;gap:12px;align-items:center;width:max-content;max-width:calc(100vw - 24px);min-height:52px}
+#toast button{background:none;border:0;color:#ffd27d}
+@media(min-width:1241px){table{table-layout:fixed}td{overflow-wrap:anywhere}th:nth-child(1){width:16%}th:nth-child(2),th:nth-child(3),th:nth-child(6){width:10%}th:nth-child(4){width:15%}th:nth-child(5),th:nth-child(7){width:11%}}
+@media(max-width:1240px){
+.stack thead{display:none}.stack tr{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:8px 14px;padding:12px 0;border-bottom:1px solid var(--line)}
+.stack td,.stack tr:last-child td{border:0;padding:0;overflow-wrap:anywhere}
+.stack td::before{content:attr(data-l);display:block;color:var(--soft);font-size:13px;line-height:1.3}
+.stack td.none{display:none}.stack td.nm,.stack td.ac{grid-column:1/-1}.stack td.nm{font-size:18px}.stack td.nm::before,.stack td.ac::before{content:none}
+.act{justify-content:flex-start}
+}
+@media(max-width:760px){.stack tr{grid-template-columns:repeat(3,minmax(0,1fr))}
+#kpis{grid-template-columns:repeat(2,minmax(0,1fr))}#kpis button:nth-child(3){border-left:0}#kpis button{padding:12px 14px}#kpis button:nth-child(n+3){border-top:1px solid #4c6788}
+#kpis button{display:flex;flex-direction:column;justify-content:flex-start}
+}
+@media(max-width:480px){.grid>*,.grid .third{grid-column:1/-1}.grid .half{grid-column:span 3}}
+</style>
+</head>
+<body class="ro">
+<header class="band">
+  <div class="top">
+    <div><h1>Item order system</h1><p id="today"></p></div>
+    <button class="plain w" id="openCat">Item list</button>
+    <button class="add w" id="openAdd">Add item to order</button>
+  </div>
+  <div id="kpis"></div>
+</header>
+<div id="msg" class="band" role="status">Loading orders…</div>
+<main class="band">
+  <div class="tools">
+    <input id="search" type="search" placeholder="Search item, type, size, supplier" aria-label="Search orders">
+    <select id="view" aria-label="Show status"><option value="open">All open orders</option><option value="new">To order</option><option value="ordered">On the way</option><option value="late">Late</option><option value="month">Received this month</option><option value="received">All received</option><option value="cancelled">Cancelled</option><option value="all">Everything</option></select>
+    <select id="group" aria-label="Group by"><option value="category">By category</option><option value="supplier">By supplier</option><option value="type">By type</option><option value="by">By requester</option></select>
+  </div>
+  <div class="sum"><span id="sum"></span><button id="copy">Copy list</button><button id="csv">Download CSV</button></div>
+  <div id="list"></div>
+</main>
+
+<dialog id="dlg" aria-labelledby="dlgT">
+  <h2 id="dlgT">Add item to order</h2>
+  <form id="form" autocomplete="off" novalidate>
+    <div class="grid">
+      <label class="full">Item<input id="f-item" list="items" maxlength="80" placeholder="Pick from the list or type a new item"></label><datalist id="items"></datalist>
+      <div><label>Type<input id="f-type" maxlength="60" placeholder="e.g. Large"></label><div class="chips" id="c-type"></div></div>
+      <div><label>Size<input id="f-size" maxlength="60" placeholder="e.g. 20 kg"></label><div class="chips" id="c-size"></div></div>
+      <label class="third half">Quantity<input id="f-qty" type="number" inputmode="decimal" min="0" step="any"></label>
+      <label class="third half">Unit<input id="f-unit" list="units" maxlength="20" placeholder="bag, pack, kg"></label><datalist id="units"><option>pcs<option>pack<option>bag<option>carton<option>box<option>kg<option>L<option>bottle<option>jerry<option>roll<option>tray<option>tank<option>set</datalist>
+      <label class="third">Need by<input id="f-need" type="date"></label>
+      <p class="full calc" id="calc" hidden></p>
+      <label>Category<select id="f-category"></select></label>
+      <label>Supplier <i>(optional)</i><input id="f-supplier" list="sups" maxlength="80"></label><datalist id="sups"></datalist>
+      <label>Requested by<input id="f-by" maxlength="40"></label>
+      <label>Price per unit, RM <i>(optional)</i><input id="f-price" type="number" inputmode="decimal" min="0" step="any"></label>
+      <label class="full">Note <i>(optional)</i><input id="f-note" maxlength="300"></label>
+      <label class="ed">Bought from<select id="f-via"><option value="">Not set</option><option value="Shop">Shop</option><option value="Online">Online</option></select></label>
+      <label class="ed">Shop or website name<input id="f-place" maxlength="80"></label>
+      <label class="ed">Expected arrival<input id="f-eta" type="date"></label>
+      <label class="ed">Tracking number<input id="f-tracking" maxlength="80"></label>
+      <label class="full" id="stBox">Status<select id="f-status"><option value="new">To order</option><option value="ordered">Ordered</option><option value="received">Received</option><option value="cancelled">Cancelled</option></select></label>
+    </div>
+    <p class="err" id="fErr" role="alert"></p>
+    <div class="foot">
+      <button class="main" id="save">Save order</button><button type="button" id="saveMore">Save and add another</button>
+      <span class="gap"></span><button type="button" class="danger" id="del">Delete</button><button type="button" data-close>Close</button>
+    </div>
+  </form>
+</dialog>
+
+<dialog id="rec" aria-labelledby="recT">
+  <h2 id="recT">Receive item</h2>
+  <form id="recForm" novalidate>
+    <p id="recI" style="margin-top:0"></p>
+    <label>Quantity received now<input id="r-qty" type="number" inputmode="decimal" min="0" step="any"></label>
+    <p class="err" id="rErr" role="alert"></p>
+    <div class="foot"><button class="main">Save received</button><button type="button" data-close>Close</button></div>
+  </form>
+</dialog>
+
+<dialog id="buy" aria-labelledby="buyT">
+  <h2 id="buyT">Done order</h2>
+  <form id="buyForm" autocomplete="off" novalidate>
+    <p id="buyI" style="margin-top:0;font-weight:600"></p>
+    <p style="margin:0 0 14px">Fill in what you know now. You can add the rest later.</p>
+    <div class="grid">
+      <div class="full"><label id="viaL">Bought from</label><div class="chips" id="b-via" role="group" aria-labelledby="viaL"><button type="button" data-via="Shop">Shop</button><button type="button" data-via="Online">Online</button></div></div>
+      <label>Shop or website name<input id="b-place" maxlength="80" placeholder="e.g. Shopee"></label>
+      <label>Expected arrival<input id="b-eta" type="date"></label>
+      <label class="full" id="trkBox">Tracking number<input id="b-tracking" maxlength="80"></label>
+    </div>
+    <p class="err" id="bErr" role="alert"></p>
+    <div class="foot"><button class="main" id="bSave">Done order</button><button type="button" class="danger" id="bUndo">Not ordered yet</button><span class="gap"></span><button type="button" data-close>Close</button></div>
+  </form>
+</dialog>
+
+<dialog id="cat" aria-labelledby="catT">
+  <h2 id="catT">Item list</h2>
+  <div class="pad">
+    <p style="margin-top:0">These items, types and sizes appear as choices when you add an order. New ones you type in an order are added here too.</p>
+    <form id="catForm" style="padding:0" autocomplete="off" novalidate>
+      <div class="grid">
+        <label>Item<input id="i-name" maxlength="80"></label>
+        <label>Category<select id="i-category"></select></label>
+        <label>Types <i>(separate with commas)</i><input id="i-types" placeholder="Large, Small"></label>
+        <label>Sizes <i>(separate with commas)</i><input id="i-sizes" placeholder="400 g, 1 kg"></label>
+        <label>Unit<input id="i-unit" list="units" maxlength="20"></label>
+        <label>Usual supplier<input id="i-supplier" list="sups" maxlength="80"></label>
+      </div>
+      <p class="err" id="iErr" role="alert"></p>
+      <div class="foot"><button class="main" id="iSave">Add item</button><button type="button" id="iNew" hidden>Stop editing</button><span class="gap"></span><button type="button" data-close>Close</button></div>
+    </form>
+    <div id="catList" style="margin-top:18px"></div>
+  </div>
+</dialog>
+<div id="toast" role="status" hidden></div>
+
+<script>
+{
+const $=i=>document.getElementById(i), esc=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+const CATS=['Raw material','Packaging','Oil and gas','Cleaning','Equipment and spare parts','Office','Other'];
+const ST={new:'TO ORDER',ordered:'ORDERED',received:'RECEIVED',cancelled:'CANCELLED'};
+const BUY=['via','place','eta','tracking'];
+const F=['item','type','size','qty','unit','need','category','supplier','by','price','note',...BUY];
+/* Firebase web config. It identifies the project and is not a password; access is enforced by firestore.rules. */
+const FB={apiKey:"AIzaSyDRI5t3_PdbnfVd0M1dMErm0AYpksQjjqs",authDomain:"order-barang-379e9.firebaseapp.com",projectId:"order-barang-379e9",storageBucket:"order-barang-379e9.firebasestorage.app",messagingSenderId:"756798564885",appId:"1:756798564885:web:4b546846747d5f1ccbfc1c"};
+/* The private link ends in #o.KEY (owner) or #m.KEY (management). The key is checked by the database, never here. */
+const [,ROLE='o',KEY='']=/^#([om])(?:\.([\w-]+))?$/.exec(location.hash)||[];
+const MG=ROLE==='m';
+const pad=n=>String(n).padStart(2,'0'), day=(d=new Date())=>d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
+const dmy=s=>s?String(s).slice(0,10).split('-').reverse().join('/'):'', num=n=>(+n||0).toLocaleString('en-MY',{maximumFractionDigits:2});
+const rm=n=>'RM '+(+n||0).toLocaleString('en-MY',{minimumFractionDigits:2,maximumFractionDigits:2});
+const same=(a,b)=>String(a).trim().toLowerCase()===String(b).trim().toLowerCase();
+const round=n=>Math.round(n*1e6)/1e6;
+let buyId=null, buyVia='', store=null, orders=[], items=[], editing=null, recId=null, itemId=null, ready=false, toastT;
+
+/* ---- storage: shared database when hosted, this browser when opened as a file ---- */
+function localStore(){
+  const K='item-order-system', all=()=>{try{return JSON.parse(localStorage.getItem(K))||{}}catch{return{}}}, subs=[];
+  const put=(c,id,f)=>{const a=all();a[c]??={};const v=f(a[c][id]);if(v)a[c][id]=v;else delete a[c][id];localStorage.setItem(K,JSON.stringify(a));subs.forEach(s=>s())};
+  return{id:()=>crypto.randomUUID(),set:async(c,id,d)=>put(c,id,()=>d),update:async(c,id,d)=>put(c,id,o=>({...o,...d})),del:async(c,id)=>put(c,id,()=>null),
+    watch(c,cb){const s=()=>cb(Object.entries(all()[c]||{}).map(([id,d])=>({...d,id})),false);subs.push(s);s()}};
+}
+async function cloudStore(){
+  const V='https://www.gstatic.com/firebasejs/10.12.2/firebase-';
+  const [A,U,S]=await Promise.all(['app','auth','firestore'].map(m=>import(V+m+'.js')));
+  const app=A.initializeApp(FB,ROLE==='m'?'management':'owner'),auth=U.getAuth(app),db=S.getFirestore(app); // one sign-in per role, so both links work in one browser
+  await auth.authStateReady();if(!auth.currentUser)await U.signInAnonymously(auth);
+  await S.setDoc(S.doc(db,'roles',auth.currentUser.uid),{key:KEY});
+  return{id:()=>S.doc(S.collection(db,'orders')).id,set:(c,id,d)=>S.setDoc(S.doc(db,c,id),d),update:(c,id,d)=>S.updateDoc(S.doc(db,c,id),d),del:(c,id)=>S.deleteDoc(S.doc(db,c,id)),
+    watch(c,cb,bad){S.onSnapshot(S.collection(db,c),{includeMetadataChanges:true},s=>cb(s.docs.map(d=>({...d.data(),id:d.id})),s.metadata.fromCache),bad)}};
+}
+const say=t=>{$('msg').textContent=t;$('msg').hidden=!t};
+const why=e=>e?.code==='permission-denied'?'Not saved. This link does not allow that change.':'Not saved. Check your connection and try again.';
+function toast(t,undo){clearTimeout(toastT);const b=$('toast');b.textContent=t;if(undo){const u=document.createElement('button');u.textContent='Undo';u.onclick=()=>{b.hidden=true;undo().catch(e=>toast(why(e)))};b.append(u)}b.hidden=false;toastT=setTimeout(()=>b.hidden=true,7000)}
+
+async function boot(){
+  document.body.classList.toggle('ro',MG);
+  const local=location.protocol==='file:'||/^(localhost|127\.0\.0\.1)$/.test(location.hostname);
+  if(FB&&KEY){
+    const slow=setTimeout(()=>say('Still connecting to the order list…'),10000);
+    try{store=await cloudStore()}catch(e){say(e?.code==='permission-denied'?'This link is not valid any more. Ask for a new link.':'Cannot connect. Check the internet and open this page again.');return}finally{clearTimeout(slow)}
+  }else if(local)store=localStore();
+  else{document.body.classList.add('ro');say('Open this page with the full private link you were given.');return}
+  const late=setTimeout(()=>say('Cannot reach the order list yet. What you see may be out of date.'),10000);
+  const bad=()=>{clearTimeout(late);say('Connection to the order list was lost. Reopen this page to continue.')};
+  store.watch('orders',(r,cached)=>{orders=r;if(!cached){clearTimeout(late);ready=true;say(KEY?'':'Test mode. Orders are saved on this computer only.')}draw()},bad);
+  if(!MG)store.watch('items',r=>{items=r.sort((a,b)=>String(a.name).localeCompare(b.name));drawItems()},bad);
+  addEventListener('offline',()=>say('No internet. Changes are not saved until you are back online.'));addEventListener('online',()=>say(''));
+}
+
+/* ---- list ---- */
+const isOpen=o=>o.status==='new'||o.status==='ordered', isLate=o=>isOpen(o)&&((o.need&&o.need<day())||(o.status==='ordered'&&o.eta&&o.eta<day()));
+const VIEW={open:isOpen,new:o=>o.status==='new',ordered:o=>o.status==='ordered',late:isLate,month:o=>o.status==='received'&&String(o.receivedAt).slice(0,7)===day().slice(0,7),received:o=>o.status==='received',cancelled:o=>o.status==='cancelled',all:()=>true};
+function total(o){const m=/^([\d.]+)\s*(kg|g|l|ml|pcs)$/i.exec(String(o.size||'').trim());if(!m||!(+o.qty>0))return'';let v=m[1]*o.qty,u=m[2];if(/^g$/i.test(u)&&v>=1000){v/=1000;u='kg'}if(/^ml$/i.test(u)&&v>=1000){v/=1000;u='L'}return num(v)+' '+u}
+function shown(){
+  const q=$('search').value.trim().toLowerCase().split(/\s+/).filter(Boolean);
+  return orders.filter(o=>VIEW[$('view').value](o)&&q.every(w=>[o.ref,o.item,o.type,o.size,o.supplier,o.category,o.by,o.note,o.via,o.place,o.tracking].join(' ').toLowerCase().includes(w)))
+    .sort((a,b)=>(a.need||'9999').localeCompare(b.need||'9999')||String(a.item).localeCompare(b.item));
+}
+function groups(rows){
+  const g=$('group').value,m=new Map(),none={category:'Other',supplier:'No supplier yet',type:'No type',by:'No name'}[g];
+  for(const o of rows){const k=o[g]||none;m.has(k)?m.get(k).push(o):m.set(k,[o])}
+  return[...m].sort((a,b)=>g==='category'?(CATS.indexOf(a[0])+99)%99-(CATS.indexOf(b[0])+99)%99:(a[0]===none)-(b[0]===none)||a[0].localeCompare(b[0]));
+}
+function row(o){
+  const t=total(o),td=(l,h,c='')=>`<td data-l="${l}" class="${h?c:c+' none'}">${h}</td>`;
+  const dates=o.status==='received'?dmy(o.receivedAt):o.status==='ordered'?dmy(o.orderedAt):'';
+  const info=[[o.via,o.place].filter(Boolean).join(', '),o.eta&&o.status!=='received'?'Arrives '+dmy(o.eta):'',o.tracking?'Tracking '+o.tracking:''].filter(Boolean).map(x=>'<small class="buy">'+esc(x)+'</small>').join('');
+  const btn=(k,l,c='')=>`<button class="${c}" data-do="${k}" data-id="${esc(o.id)}" aria-label="${l}, ${esc(o.item)}">${l}</button>`;
+  const acts=MG?(o.status==='new'?btn('buy','Done order','main'):o.status==='ordered'?btn('buy','Update info'):''):(o.status==='new'?btn('order','Mark ordered','main'):o.status==='ordered'?btn('recv','Receive','main'):'')+btn('edit','Edit');
+  return`<tr>${td('Item',`<b>${esc(o.item)}</b><small>${esc(o.ref)}${o.by?', by '+esc(o.by):''}${o.note?'<br>'+esc(o.note):''}</small>`,'nm')}${td('Type',esc(o.type))}${td('Size',esc(o.size))}
+  ${td('Quantity',`<b>${num(o.qty)} ${esc(o.unit)}</b>${t?`<small>${num(o.qty)} × ${esc(o.size)} = ${t}</small>`:''}`,'q')}${td('Supplier',esc(o.supplier))}
+  ${td('Need by',o.need?dmy(o.need)+(isLate(o)?'<small class="late">Late</small>':''):isLate(o)?'<small class="late">Late</small>':'')}
+  ${td('Status',`<span class="st ${ST[o.status]?o.status:''}">${ST[o.status]||''}</span>${dates?`<small>${dates}</small>`:''}${+o.recv>0&&o.status!=='new'&&+o.recv!==+o.qty?`<small>${num(o.recv)} of ${num(o.qty)} received</small>`:''}${info}`)}
+  <td class="ac${acts?'':' none'}"><div class="act">${acts}</div></td></tr>`;
+}
+function draw(){
+  $('today').textContent=new Date().toLocaleDateString('en-GB',{weekday:'long'})+', '+dmy(day())+(MG?', management view':'');
+  const v=$('view').value;
+  $('kpis').innerHTML=[['new','To order'],['ordered','On the way'],['late','Late'],['month','Received this month']].map(([k,l])=>{const n=orders.filter(VIEW[k]).length;return`<button data-v="${k}" aria-pressed="${v===k}" class="${k==='late'&&n?'hot':''}"><b>${ready||orders.length?n:'–'}</b>${l}</button>`}).join('');
+  const r=shown(),priced=r.filter(o=>+o.price>0),val=priced.reduce((s,o)=>s+o.price*o.qty,0);
+  $('sum').textContent=r.length?`${r.length} ${r.length===1?'item':'items'}`+(priced.length?`, value ${rm(val)}`+(priced.length<r.length?` (${r.length-priced.length} without price)`:''):''):'';
+  $('list').innerHTML=r.length?groups(r).map(([g,a])=>`<section><h2><span>${esc(g)}</span><span>${a.length}</span></h2><table class="stack"><thead><tr><th>Item<th>Type<th>Size<th>Quantity<th>Supplier<th>Need by<th>Status<th></tr></thead><tbody>${a.map(row).join('')}</tbody></table></section>`).join('')
+    :!ready?'':orders.length?'<div class="empty"><h3>Nothing to show here</h3><p>No orders match this status or search.</p><button data-do="clear">Show all open orders</button></div>'
+    :MG?'<div class="empty"><h3>No orders yet</h3><p>Items that need to be ordered will show here.</p></div>'
+    :'<div class="empty"><h3>No orders yet</h3><p>Add the first item with its type, size and quantity. It will show here for everyone with access.</p><button class="main w" data-do="add">Add item to order</button></div>';
+  const s=[...new Set([...orders,...items].map(o=>o.supplier).filter(Boolean))].sort();$('sups').innerHTML=s.map(x=>`<option value="${esc(x)}">`).join('');
+}
+const setView=v=>{$('view').value=v;draw()};
+$('kpis').onclick=e=>{const b=e.target.closest('button');if(b)setView($('view').value===b.dataset.v?'open':b.dataset.v)};
+for(const i of['search','view','group'])$(i).addEventListener('input',draw);
+$('list').onclick=async e=>{
+  const b=e.target.closest('[data-do]');if(!b)return;const o=orders.find(x=>x.id===b.dataset.id),k=b.dataset.do;
+  if(k==='add')return openForm();if(k==='clear'){$('search').value='';return setView('open')}if(!o)return;
+  if(k==='edit')openForm(o);
+  if(k==='buy')openBuy(o);
+  if(k==='recv'){recId=o.id;const left=Math.max(0,round(o.qty-(o.recv||0)));$('recI').textContent=[o.item,o.type,o.size].filter(Boolean).join(', ')+`. Ordered ${num(o.qty)} ${o.unit}, received ${num(o.recv)}, balance ${num(left)}.`;$('r-qty').value=left;$('rErr').textContent='';$('rec').showModal();$('r-qty').select()}
+  if(k==='order'){b.disabled=true;await change(o,{status:'ordered',orderedAt:day()},`${o.item} marked as ordered`).catch(x=>{b.disabled=false;toast(why(x))})}
+};
+async function change(o,d,t){
+  const old=Object.fromEntries(['status','recv','orderedAt','receivedAt',...BUY].map(k=>[k,o[k]??'']));
+  await store.update('orders',o.id,d);toast(t,()=>store.update('orders',o.id,old));
+}
+$('recForm').onsubmit=async e=>{
+  e.preventDefault();const o=orders.find(x=>x.id===recId),n=+$('r-qty').value;
+  if(!o)return $('rErr').textContent='This order was deleted.';if(!(n>0))return $('rErr').textContent='Enter the quantity received.';
+  const got=round((+o.recv||0)+n),full=got>=+o.qty,b=e.submitter;if(b)b.disabled=true;
+  try{await change(o,{recv:got,...(full?{status:'received',receivedAt:day()}:{})},full?`${o.item} fully received`:`${o.item}: ${num(got)} of ${num(o.qty)} received`);$('rec').close()}catch(x){$('rErr').textContent=why(x)}finally{if(b)b.disabled=false}
+};
+
+/* ---- management: done order and delivery info ---- */
+function paintVia(){for(const b of $('b-via').children)b.setAttribute('aria-pressed',b.dataset.via===buyVia);$('trkBox').hidden=buyVia==='Shop'}
+$('b-via').onclick=e=>{const v=e.target.dataset.via;if(v){buyVia=buyVia===v?'':v;paintVia()}};
+function openBuy(o){
+  buyId=o.id;buyVia=o.via||'';for(const k of['place','eta','tracking'])$('b-'+k).value=o[k]||'';
+  const n=o.status==='new';$('buyT').textContent=$('bSave').textContent=n?'Done order':'Update info';$('bUndo').hidden=n||+o.recv>0;
+  $('buyI').textContent=[o.item,o.type,o.size].filter(Boolean).join(', ')+': '+num(o.qty)+' '+(o.unit||'');$('bErr').textContent='';paintVia();$('buy').showModal();
+}
+async function saveBuy(undo){
+  const o=orders.find(x=>x.id===buyId);if(!o||!isOpen(o))return $('bErr').textContent='This order was closed or deleted.';
+  const d=undo?{status:'new',orderedAt:'',via:'',place:'',eta:'',tracking:''}:{status:'ordered',orderedAt:o.orderedAt||day(),via:buyVia,place:$('b-place').value.trim(),eta:$('b-eta').value,tracking:buyVia==='Shop'?'':$('b-tracking').value.trim()};
+  $('bSave').disabled=$('bUndo').disabled=true;
+  try{await change(o,d,undo?`${o.item} moved back to To order`:o.status==='new'?`${o.item} ordered`:`${o.item} info saved`);$('buy').close()}catch(e){$('bErr').textContent=why(e)}finally{$('bSave').disabled=$('bUndo').disabled=false}
+}
+$('buyForm').onsubmit=e=>{e.preventDefault();saveBuy(false)};
+$('bUndo').onclick=()=>saveBuy(true);
+
+/* ---- order form ---- */
+const cur=()=>items.find(i=>same(i.name,$('f-item').value));
+function chips(){
+  const it=cur();
+  for(const k of['type','size'])$('c-'+k).innerHTML=(it?.[k+'s']||[]).map(v=>`<button type="button" data-k="${k}" aria-pressed="${same(v,$('f-'+k).value)}">${esc(v)}</button>`).join('');
+  const o={size:$('f-size').value,qty:+$('f-qty').value},t=total(o),p=$('f-price').value*o.qty,a=[];
+  if(t)a.push(`${num(o.qty)} × ${o.size.trim()} = ${t}`);if(p>0)a.push('Value '+rm(p));
+  $('calc').textContent=a.join('.  ');$('calc').hidden=!a.length;
+}
+let lastItem=null;
+$('form').addEventListener('input',e=>{
+  if(e.target.id==='f-item'){const it=cur();if(it&&it.id!==lastItem){
+    $('f-type').value=it.types?.length===1?it.types[0]:'';$('f-size').value=it.sizes?.length===1?it.sizes[0]:'';$('f-unit').value=it.unit||'';$('f-category').value=it.category||'Other';$('f-supplier').value=it.supplier||''}
+    lastItem=it?.id??null}
+  chips();
+});
+$('form').addEventListener('click',e=>{const b=e.target.closest('[data-k]');if(b){const f=$('f-'+b.dataset.k);f.value=same(f.value,b.textContent)?'':b.textContent;chips()}});
+function openForm(o){
+  editing=o?.id??null;for(const k of F)$('f-'+k).value=o?.[k]||'';
+  if(!o){$('f-category').value=CATS[0];try{$('f-by').value=localStorage.getItem('order-by')||''}catch{}}
+  lastItem=cur()?.id??null;$('f-status').value=o?.status||'new';paintForm();$('dlg').showModal();if(!o)$('f-item').focus();
+}
+function paintForm(){const n=!editing;$('dlgT').textContent=n?'Add item to order':'Edit order';$('stBox').hidden=n;for(const x of document.querySelectorAll('.ed'))x.hidden=n;$('del').hidden=n;$('del').textContent='Delete';$('saveMore').hidden=!n;$('fErr').textContent='';chips()}
+async function save(more){
+  const d={};for(const k of F)d[k]=$('f-'+k).value.trim();d.qty=+d.qty;d.price=+d.price||0;
+  const miss=!d.item?['item','Enter the item name.']:!(d.qty>0)?['qty','Enter a quantity above 0.']:!d.unit?['unit','Enter the unit, such as bag or kg.']:d.price<0?['price','Price cannot be negative.']:null;
+  if(miss){$('fErr').textContent=miss[1];$('f-'+miss[0]).focus();return}
+  if(!ready){$('fErr').textContent='Still connecting. Try again in a moment.';return}
+  const it=cur();if(it)d.item=it.name;
+  const bs=[$('save'),$('saveMore')];bs.forEach(b=>b.disabled=true);
+  try{
+    if(editing){
+      const o=orders.find(x=>x.id===editing);if(!o)throw{};d.status=$('f-status').value;
+      if(d.status!==o.status){if(d.status==='new')Object.assign(d,{recv:0,orderedAt:'',receivedAt:''});if(d.status==='ordered')Object.assign(d,{orderedAt:o.orderedAt||day(),receivedAt:'',recv:o.status==='received'?0:+o.recv||0});if(d.status==='received')Object.assign(d,{receivedAt:day(),recv:+o.recv||d.qty})}
+      await store.update('orders',editing,d);
+    }else{
+      const n=Math.max(0,...orders.map(o=>+String(o.ref).slice(3)||0))+1;
+      await store.set('orders',store.id(),{...d,ref:'OR-'+String(n).padStart(4,'0'),status:'new',recv:0,orderedAt:'',receivedAt:'',createdAt:day()});
+      try{localStorage.setItem('order-by',d.by)}catch{}
+    }
+    await learn(it,d).catch(()=>{});
+    toast(`${d.item} saved`);
+    if(more){for(const k of['item','type','size','qty','unit','supplier','price','note'])$('f-'+k).value='';lastItem=null;chips();$('fErr').textContent='';$('f-item').focus()}else $('dlg').close();
+  }catch(e){$('fErr').textContent=why(e)}finally{bs.forEach(b=>b.disabled=false)}
+}
+async function learn(it,d){
+  const add=(a,v)=>v&&!a.some(x=>same(x,v))?[...a,v]:a;
+  if(!it)return store.set('items',store.id(),{name:d.item,category:d.category,types:add([],d.type),sizes:add([],d.size),unit:d.unit,supplier:d.supplier});
+  const t=add(it.types||[],d.type),s=add(it.sizes||[],d.size),u={};
+  if(t.length!==(it.types||[]).length)u.types=t;if(s.length!==(it.sizes||[]).length)u.sizes=s;if(!it.supplier&&d.supplier)u.supplier=d.supplier;
+  if(Object.keys(u).length)await store.update('items',it.id,u);
+}
+$('form').onsubmit=e=>{e.preventDefault();save(false)};
+$('saveMore').onclick=()=>save(true);
+$('del').onclick=async()=>{if($('del').textContent==='Delete')return $('del').textContent='Tap again to delete';const o=orders.find(x=>x.id===editing);try{await store.del('orders',editing);$('dlg').close();if(o){const{id,...d}=o;toast(`${o.item} deleted`,()=>store.set('orders',id,d))}}catch(e){$('fErr').textContent=why(e)}};
+$('openAdd').onclick=()=>openForm();
+document.addEventListener('click',e=>{if(e.target.closest('[data-close]'))e.target.closest('dialog').close()});
+
+/* ---- item list ---- */
+function drawItems(){
+  $('items').innerHTML=items.map(i=>`<option value="${esc(i.name)}">`).join('');
+  $('catList').innerHTML=items.map(i=>`<div class="row"><p><b>${esc(i.name)}</b><small>${esc([i.category,i.types?.length?'Type: '+i.types.join(', '):'',i.sizes?.length?'Size: '+i.sizes.join(', '):'',i.unit].filter(Boolean).join(' | '))}</small></p><button data-e="${esc(i.id)}">Edit</button><button class="danger" data-x="${esc(i.id)}">Delete</button></div>`).join('')||'<p>No items yet.</p>';
+  if($('dlg').open)chips();draw();
+}
+function fillItem(i){itemId=i?.id??null;for(const k of['name','unit','supplier'])$('i-'+k).value=i?.[k]||'';$('i-category').value=i?.category||CATS[0];for(const k of['types','sizes'])$('i-'+k).value=(i?.[k]||[]).join(', ');$('iSave').textContent=i?'Save item':'Add item';$('iNew').hidden=!i;$('iErr').textContent=''}
+$('openCat').onclick=()=>{fillItem();$('cat').showModal()};
+$('iNew').onclick=()=>fillItem();
+$('catList').onclick=async e=>{
+  const b=e.target.closest('button');if(!b)return;const i=items.find(x=>x.id===(b.dataset.e||b.dataset.x));if(!i)return;
+  if(b.dataset.e){fillItem(i);$('cat').scrollTop=0;$('i-name').focus();return}
+  if(b.textContent==='Delete')return b.textContent='Confirm';
+  try{await store.del('items',i.id);if(itemId===i.id)fillItem()}catch(x){$('iErr').textContent=why(x)}
+};
+$('catForm').onsubmit=async e=>{
+  e.preventDefault();const split=v=>[...new Set(v.split(',').map(s=>s.trim()).filter(Boolean))];
+  const d={name:$('i-name').value.trim(),category:$('i-category').value,unit:$('i-unit').value.trim(),supplier:$('i-supplier').value.trim(),types:split($('i-types').value),sizes:split($('i-sizes').value)};
+  if(!d.name)return $('iErr').textContent='Enter the item name.';
+  if(items.some(i=>i.id!==itemId&&same(i.name,d.name)))return $('iErr').textContent='This item is already in the list. Edit it below.';
+  try{await store.set('items',itemId||store.id(),d);fillItem();$('i-name').focus()}catch(x){$('iErr').textContent=why(x)}
+};
+
+/* ---- share ---- */
+$('copy').onclick=async()=>{
+  const r=shown(),t='ITEM ORDER LIST, '+dmy(day())+'\n'+$('view').selectedOptions[0].text+'\n'+groups(r).map(([g,a])=>'\n'+g+'\n'+a.map((o,i)=>`${i+1}. ${o.item}${[o.type,o.size].filter(Boolean).length?' ('+[o.type,o.size].filter(Boolean).join(', ')+')':''}: ${num(o.qty)} ${o.unit}${o.need?', need by '+dmy(o.need):''}${o.eta&&isOpen(o)?', arrives '+dmy(o.eta):''}${o.tracking?', tracking '+o.tracking:''}${isLate(o)?' LATE':''} [${ST[o.status]}]`).join('\n')).join('\n');
+  try{await navigator.clipboard.writeText(t);toast('List copied. Paste it into WhatsApp or email.')}catch{toast('Copy was blocked by the browser.')}
+};
+$('csv').onclick=async()=>{
+  const c=v=>{v=String(v??'');if(/^[=+\-@\t]/.test(v))v="'"+v;return'"'+v.replace(/"/g,'""')+'"'};
+  const H=['ref','createdAt','category','item','type','size','qty','unit','total','supplier','need','status','orderedAt','receivedAt','recv','via','place','eta','tracking','price','by','note'];
+  const L=['Ref','Requested on','Category','Item','Type','Size','Quantity','Unit','Total','Supplier','Need by','Status','Ordered on','Received on','Received qty','Bought from','Shop or website','Expected arrival','Tracking number','Price RM','Requested by','Note'];
+  const t='\ufeff'+[L,...shown().map(o=>H.map(k=>k==='total'?total(o):o[k]))].map(r=>r.map(c).join(',')).join('\r\n');
+  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([t],{type:'text/csv'}));a.download=`item-orders-${day()}.csv`;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),5000);
+};
+
+/* ---- start ---- */
+for(const i of['f-category','i-category'])$(i).innerHTML=CATS.map(c=>`<option>${c}</option>`).join('');
+addEventListener('hashchange',()=>location.reload());
+draw();boot().catch(()=>say('The order list could not be opened. Reopen this page.'));
+}
+</script>
+</body>
+</html>
